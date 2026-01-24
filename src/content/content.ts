@@ -6,10 +6,24 @@ let isProcessing = false;
 let justSent = false;
 let lastFilledPersonName: string | null = null;
 let isClearing = false;
+let lastFilledInvitationName: string | null = null;
 
 // Watch for message compose forms to appear
 const observer = new MutationObserver((mutations) => {
   if (isProcessing || justSent || isClearing) return;
+  
+  // Check for invitation textarea with a small delay to ensure modal is fully rendered
+  const invitationField = document.getElementById('connect-cta-form__invitation') as HTMLTextAreaElement;
+  if (invitationField) {
+    console.log('Invitation field detected, value:', invitationField.value, 'isProcessing:', isProcessing);
+    if (!invitationField.value && !isProcessing) {
+      // Add a small delay to ensure the modal and name are fully loaded
+      setTimeout(() => {
+        fillInvitationField();
+      }, 100);
+    }
+    return;
+  }
   
   // Look for the subject and message fields using stable attributes
   const subjectField = document.querySelector('input[aria-label="Subject (required)"]') as HTMLInputElement;
@@ -81,6 +95,83 @@ observer.observe(document.body, {
   childList: true,
   subtree: true
 });
+
+async function fillInvitationField() {
+  if (isProcessing) {
+    console.log('Already processing, skipping invitation fill');
+    return;
+  }
+  
+  isProcessing = true;
+  console.log('fillInvitationField called');
+  
+  try {
+    // Get the invitation template from storage
+    const result = await chrome.storage.sync.get(['invitationTemplate']);
+    if (!result.invitationTemplate || !result.invitationTemplate.message) {
+      console.log('No invitation template found');
+      isProcessing = false;
+      return;
+    }
+
+    const template = result.invitationTemplate;
+    console.log('Invitation template loaded:', template);
+    
+    // Extract the person's name from the invitation modal - try multiple selectors
+    let nameElement = document.querySelector('.artdeco-entity-lockup__title[data-anonymize="person-name"]');
+    if (!nameElement) {
+      nameElement = document.querySelector('[data-anonymize="person-name"]');
+    }
+    
+    const personName = nameElement?.textContent?.trim() || null;
+    
+    console.log('Person name extracted:', personName, 'nameElement found:', !!nameElement);
+    
+    // Only fill if the person name has changed from the last fill
+    if (!personName || personName === lastFilledInvitationName || personName.startsWith('🧙‍♂️')) {
+      console.log('Same person, own name, or no name found - skipping invitation auto-fill. Current:', personName, 'Last:', lastFilledInvitationName);
+      isProcessing = false;
+      return;
+    }
+    
+    // Replace {name} placeholder with the first name
+    let message = template.message || '';
+    
+    if (personName) {
+      const firstName = personName.split(' ')[0];
+      message = message.replace(/{name}/gi, firstName);
+    }
+    
+    console.log('Final invitation message:', message);
+    
+    // Fill in the invitation field
+    const invitationField = document.getElementById('connect-cta-form__invitation') as HTMLTextAreaElement;
+    
+    console.log('Invitation field found:', !!invitationField);
+    
+    if (invitationField) {
+      console.log('Setting invitation field value to:', message);
+      invitationField.value = message;
+      invitationField.dispatchEvent(new Event('input', { bubbles: true }));
+      invitationField.dispatchEvent(new Event('change', { bubbles: true }));
+      invitationField.focus();
+      
+      // Remember this person's name
+      lastFilledInvitationName = personName;
+      
+      console.log('Invitation field auto-filled successfully for:', personName);
+    } else {
+      console.log('Invitation field not found!');
+    }
+  } catch (error) {
+    console.error('Error auto-filling invitation:', error);
+  } finally {
+    setTimeout(() => {
+      isProcessing = false;
+      console.log('isProcessing reset to false');
+    }, 1000);
+  }
+}
 
 async function fillMessageFields() {
   isProcessing = true;

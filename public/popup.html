@@ -7,13 +7,50 @@
   <style>
     body {
       width: 400px;
-      padding: 20px;
+      padding: 0;
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    }
+    .header {
+      padding: 20px 20px 0 20px;
     }
     h1 {
       font-size: 18px;
       margin-bottom: 15px;
       color: #0073b1;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid #e0e0e0;
+      margin: 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab:hover {
+      color: #0073b1;
+    }
+    .tab.active {
+      color: #0073b1;
+      border-bottom-color: #0073b1;
+    }
+    .tab-content {
+      display: none;
+      padding: 20px;
+    }
+    .tab-content.active {
+      display: block;
     }
     label {
       display: block;
@@ -21,6 +58,9 @@
       margin-bottom: 5px;
       font-weight: 600;
       font-size: 14px;
+    }
+    label:first-child {
+      margin-top: 0;
     }
     input, textarea {
       width: 100%;
@@ -33,6 +73,9 @@
     textarea {
       min-height: 120px;
       resize: vertical;
+    }
+    textarea.short {
+      min-height: 80px;
     }
     button {
       width: 100%;
@@ -74,20 +117,41 @@
   </style>
 </head>
 <body>
-  <h1>Message Template Settings</h1>
-  
-  <label for="subject">Subject Template:</label>
-  <input type="text" id="subject" placeholder="Enter message subject">
-  
-  <label for="message">Message Template:</label>
-  <textarea id="message" placeholder="Enter your message template"></textarea>
-  
-  <div class="info">
-    <strong>Tip:</strong> Use <strong>{name}</strong> as a placeholder for the recipient's first name.
+  <div class="header">
+    <h1>LinkedIn Templates</h1>
   </div>
   
-  <button id="saveBtn">Save Template</button>
-  <div id="status"></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="message">Message</button>
+    <button class="tab" data-tab="invitation">Invitation</button>
+  </div>
+  
+  <div id="message-tab" class="tab-content active">
+    <label for="subject">Subject Template:</label>
+    <input type="text" id="subject" placeholder="Enter message subject">
+    
+    <label for="message">Message Template:</label>
+    <textarea id="message" placeholder="Enter your message template"></textarea>
+    
+    <div class="info">
+      <strong>Tip:</strong> Use <strong>{name}</strong> as a placeholder for the recipient's first name.
+    </div>
+    
+    <button id="saveMessageBtn">Save Message Template</button>
+    <div id="status"></div>
+  </div>
+  
+  <div id="invitation-tab" class="tab-content">
+    <label for="invitation">Invitation Message:</label>
+    <textarea id="invitation" class="short" placeholder="Enter your connection invitation message (max 300 characters)"></textarea>
+    
+    <div class="info">
+      <strong>Tip:</strong> Use <strong>{name}</strong> as a placeholder for the recipient's first name.
+    </div>
+    
+    <button id="saveInvitationBtn">Save Invitation Template</button>
+    <div id="status-invitation"></div>
+  </div>
   
   <script src="popup.js"></script>
 </body>
